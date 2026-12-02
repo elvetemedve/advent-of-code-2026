@@ -13,6 +13,10 @@ import (
 // red (r), orange (o), yellow (y), green (g), blue (b), and violet (v)
 const WAYPOINTS = "roygbv"
 
+// The start position is red, so the next longest distance is another red. This makes 'r' must go first.
+// Next longest distance is the 'v', so it must be the second option. This defines the sort order.
+const TRANSFORM_WAYPOINTS = "rvbgyo"
+
 func positiveMod (a, b int) int {
 	return ((a % b) + b) % b
 }
@@ -39,7 +43,7 @@ func Solve(program string) int {
 func Transform(program string) string {
 	letters := []rune(program)
 
-	slices.SortFunc(letters, compareByAlphabet("rvbgyo"))
+	slices.SortFunc(letters, compareByAlphabet(TRANSFORM_WAYPOINTS))
 
 	return string(letters)
 }
