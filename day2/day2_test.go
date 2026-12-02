@@ -4,11 +4,10 @@ import (
 	"testing"
 )
 
-
 func TestSolve(t *testing.T) {
 	tests := []struct {
-		name string
-		input string
+		name     string
+		input    string
 		expected int
 	}{
 		{name: "robot moves 1 step", input: "o", expected: 1},
@@ -32,8 +31,8 @@ func TestSolve(t *testing.T) {
 
 func TestTransform(t *testing.T) {
 	tests := []struct {
-		name string
-		input string
+		name     string
+		input    string
 		expected string
 	}{
 		{name: "longest distance re-order", input: "rybryb", expected: "rrbbyy"},

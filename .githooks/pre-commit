@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Format staged Go files with gofmt and re-stage them.
+set -euo pipefail
+
+# Use gofmt from PATH, otherwise fall back to the flake's dev shell.
+if command -v gofmt >/dev/null 2>&1; then
+  fmt=(gofmt)
+else
+  fmt=(nix develop --command gofmt)
+fi
+
+# Added/copied/modified/renamed .go files in the index (NUL-separated).
+while IFS= read -r -d '' file; do
+  # Skip partially staged files: re-adding would stage unrelated edits.
+  if ! git diff --quiet -- "$file"; then
+    echo "pre-commit: $file has unstaged changes, not formatting it" >&2
+    continue
+  fi
+  "${fmt[@]}" -w "$file"
+  git add -- "$file"
+done < <(git diff --cached --name-only --diff-filter=ACMR -z -- '*.go')

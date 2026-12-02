@@ -1,14 +1,14 @@
 package main
 
 import (
-	"slices"
-	"maps"
-	"cmp"
-	"os"
-	"fmt"
 	"bufio"
-	"strings"
+	"cmp"
+	"fmt"
+	"maps"
+	"os"
+	"slices"
 	"strconv"
+	"strings"
 )
 
 type Direction int
@@ -46,17 +46,16 @@ func Solve(ids []int, direction Direction) int {
 		occurences[value] = occurence + 1
 	}
 
-	sorted_ids := slices.SortedFunc(maps.Keys(occurences), func(a,b int) int {
+	sorted_ids := slices.SortedFunc(maps.Keys(occurences), func(a, b int) int {
 		if direction == MOST_COMMON {
 			return cmp.Compare(occurences[b], occurences[a])
 		}
 		return cmp.Compare(occurences[a], occurences[b])
 	})
 
-	
 	result := 1
 	index := 0
-	for _,id := range sorted_ids {
+	for _, id := range sorted_ids {
 		result *= id
 		index += 1
 		if index == MAX_COMMON_IDS_COUNT {
@@ -78,16 +77,16 @@ func loadFromFile(filename string) ([]int, error) {
 	sc := bufio.NewScanner(f)
 	for sc.Scan() {
 		line := strings.TrimSpace(sc.Text())
-		
+
 		if line == "" {
 			continue
 		}
-		
+
 		id, err := strconv.Atoi(line)
 		if err != nil {
 			return nil, fmt.Errorf("Cannot convert line with text %q to integer", line)
 		}
-		
+
 		ids = append(ids, id)
 	}
 

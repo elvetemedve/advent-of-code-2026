@@ -6,9 +6,9 @@ import (
 
 func TestSolve(t *testing.T) {
 	tests := []struct {
-		name string
-		input []int
-		expected int
+		name      string
+		input     []int
+		expected  int
 		direction Direction
 	}{
 		{name: "empty list", input: nil, expected: 0, direction: MOST_COMMON},

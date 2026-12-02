@@ -1,14 +1,13 @@
 package main
 
 import (
-	"os"
-	"fmt"
 	"bufio"
-	"strings"
-	"slices"
 	"cmp"
+	"fmt"
+	"os"
+	"slices"
+	"strings"
 )
-
 
 // red (r), orange (o), yellow (y), green (g), blue (b), and violet (v)
 const WAYPOINTS = "roygbv"
@@ -17,7 +16,7 @@ const WAYPOINTS = "roygbv"
 // Next longest distance is the 'v', so it must be the second option. This defines the sort order.
 const TRANSFORM_WAYPOINTS = "rvbgyo"
 
-func positiveMod (a, b int) int {
+func positiveMod(a, b int) int {
 	return ((a % b) + b) % b
 }
 
@@ -33,7 +32,7 @@ func Solve(program string) int {
 	total_distance := 0
 
 	for _, waypoint := range program {
-		total_distance += positiveMod(waypoint_map[waypoint] - current_position - 1, waypoints_length) + 1
+		total_distance += positiveMod(waypoint_map[waypoint]-current_position-1, waypoints_length) + 1
 		current_position = waypoint_map[waypoint]
 	}
 
@@ -78,11 +77,11 @@ func loadFromFile(filename string) (string, error) {
 	sc := bufio.NewScanner(f)
 	for sc.Scan() {
 		line := strings.TrimSpace(sc.Text())
-		
+
 		if line == "" {
 			continue
 		}
-		
+
 		return line, nil
 	}
 
