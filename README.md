@@ -97,3 +97,15 @@ Exit codes: `1` for a wrong number of arguments, `2` if the input file cannot be
 |-----|--------------|
 | 1   | One integer ID per line; blank lines are ignored |
 | 2   | A single line of waypoint letters (`r`, `o`, `y`, `g`, `b`, `v`) |
+| 3   | A rectangular grid map of a forest, one row per line: `#` is a tree, `.` is empty ground; blank lines are ignored |
+
+Day 3 example (`day3/input_sample1.txt`):
+
+```
+.#..#
+.....
+.....
+.#..#
+.....
+```
+

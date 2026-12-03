@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 )
 
@@ -11,11 +12,15 @@ type Cell rune
 type Forest struct {
 	cells [][]Cell
 }
+type Point struct {
+	X int
+	Y int
+}
 
 const TREE Cell = '#'
 const GROUND Cell = '.'
-
-const NO_INDEX = -1
+const WITHOUT_ROTATION = false
+const WITH_ROTATION = true
 
 func parseForest(rows ...string) Forest {
 	f := Forest{cells: make([][]Cell, len(rows))}
@@ -37,14 +42,16 @@ func (f Forest) String() string {
 	return sb.String()
 }
 
-func (f Forest) findNextTreePositionInRow(row int, current_position int) int {
-	for i := current_position + 1; i < len(f.cells[row]); i++ {
-		if f.hasTreeAt(row, i) {
-			return i
+func (f Forest) getTreeCoordinates() []Point {
+	return slices.Collect(func(yield func(Point) bool) {
+		for x := range len(f.cells) {
+			for y := range len(f.cells[x]) {
+				if f.hasTreeAt(x, y) {
+					yield(Point{x, y})
+				}
+			}
 		}
-	}
-
-	return NO_INDEX
+	})
 }
 
 func (f Forest) hasTreeAt(x, y int) bool {
@@ -55,25 +62,33 @@ func (f Forest) hasTreeAt(x, y int) bool {
 	return false
 }
 
-func Solve(forest Forest) int {
-
+func Solve(forest Forest, withRotation bool) int {
+	pointPairFilter := func(dx, dy int) bool { return dx == 0 && dy > 0 }
+	if withRotation {
+		pointPairFilter = func(dx, dy int) bool { return dx >= 0 && dy > 0 }
+	}
 	count := 0
-	forest_size := len(forest.cells)
+	for _, p1 := range forest.getTreeCoordinates() {
+		for _, p2 := range forest.getTreeCoordinates() {
+			if p1 == p2 {
+				continue
+			}
 
-	/*
-		Square coordinates:
-		  [row][column]         [row][right_column]
-		  [bottom_row][column]  [bottom_row][right_column]
-	*/
-	for row := range forest_size {
-		for column := range forest_size {
-			if forest.hasTreeAt(row, column) {
-				for right_column := forest.findNextTreePositionInRow(row, column); right_column != NO_INDEX; right_column = forest.findNextTreePositionInRow(row, right_column) {
-					bottom_row := row + right_column - column
+			/*
+				Direction groups:
+					1. dx >= 0, dy >  0 right, right and down
+					2. dx >  0, dy <= 0 down, down and left
+					3. dx <= 0, dy <  0 left, left and up
+					4. dx <  0, dy >= 0 up, up and right
+			*/
+			dx := p2.X - p1.X
+			dy := p2.Y - p1.Y
 
-					if forest.hasTreeAt(bottom_row, column) && forest.hasTreeAt(bottom_row, right_column) {
-						count += 1
-					}
+			if pointPairFilter(dx, dy) {
+				p3 := Point{p1.X + dy, p1.Y - dx}
+				p4 := Point{p2.X + dy, p2.Y - dx}
+				if forest.hasTreeAt(p3.X, p3.Y) && forest.hasTreeAt(p4.X, p4.Y) {
+					count += 1
 				}
 			}
 		}
@@ -122,5 +137,6 @@ func main() {
 		os.Exit(2)
 	}
 
-	fmt.Println("Part1 solution:", Solve(forest))
+	fmt.Println("Part1 solution:", Solve(forest, WITHOUT_ROTATION))
+	fmt.Println("Part2 solution:", Solve(forest, WITH_ROTATION))
 }
