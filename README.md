@@ -98,6 +98,7 @@ Exit codes: `1` for a wrong number of arguments, `2` if the input file cannot be
 | 1   | One integer ID per line; blank lines are ignored |
 | 2   | A single line of waypoint letters (`r`, `o`, `y`, `g`, `b`, `v`) |
 | 3   | A rectangular grid map of a forest, one row per line: `#` is a tree, `.` is empty ground; blank lines are ignored |
+| 4   | One barcode per line, made of color letters (`r`, `o`, `y`, `g`, `b`, `v`) and `?` for an unreadable symbol; blank lines are ignored |
 
 Day 3 example (`day3/input_sample1.txt`):
 
@@ -109,3 +110,13 @@ Day 3 example (`day3/input_sample1.txt`):
 .....
 ```
 
+Day 4 example (`day4/input_part1_sample16.txt`, first lines):
+
+```
+rgbrgbrgbr
+?rv
+o??v???y
+??bg?v??
+```
+
+Part 1 treats each line as a separate barcode; Part 2 joins all lines into one barcode. Besides `input.txt`, `day4/` contains `input_part1_sample16.txt` and `input_part2_sample16.txt` for checking each part.
