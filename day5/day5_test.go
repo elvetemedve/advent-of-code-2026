@@ -41,75 +41,6 @@ func TestButtonOperations(t *testing.T) {
 	}
 }
 
-func TestCalculateButtonVariations(t *testing.T) {
-	tests := []struct {
-		name      string
-		buttons   []Button
-		maxLength int
-		expected  ButtonSequence
-	}{
-		{
-			name: "One length variations of 3 buttons",
-			buttons: []Button{
-				NumberButton{1},
-				NumberButton{2},
-				NumberButton{3},
-			},
-			maxLength: 1,
-			expected: func(yield func([]Button) bool) {
-				_ = yield([]Button{NumberButton{1}}) &&
-					yield([]Button{NumberButton{2}}) &&
-					yield([]Button{NumberButton{3}})
-			},
-		},
-		{
-			name: "Two length variations of 3 buttons",
-			buttons: []Button{
-				NumberButton{1},
-				NumberButton{2},
-				NumberButton{3},
-			},
-			maxLength: 2,
-			expected: func(yield func([]Button) bool) {
-				_ = yield([]Button{NumberButton{1}}) &&
-					yield([]Button{NumberButton{2}}) &&
-					yield([]Button{NumberButton{3}}) &&
-					yield([]Button{NumberButton{1}, NumberButton{1}}) &&
-					yield([]Button{NumberButton{1}, NumberButton{2}}) &&
-					yield([]Button{NumberButton{1}, NumberButton{3}}) &&
-					yield([]Button{NumberButton{2}, NumberButton{1}}) &&
-					yield([]Button{NumberButton{2}, NumberButton{2}}) &&
-					yield([]Button{NumberButton{2}, NumberButton{3}}) &&
-					yield([]Button{NumberButton{3}, NumberButton{1}}) &&
-					yield([]Button{NumberButton{3}, NumberButton{2}}) &&
-					yield([]Button{NumberButton{3}, NumberButton{3}})
-			},
-		},
-		{
-			name: "Three length variations of one button",
-			buttons: []Button{
-				NumberButton{9},
-			},
-			maxLength: 3,
-			expected: func(yield func([]Button) bool) {
-				_ = yield([]Button{NumberButton{9}}) &&
-					yield([]Button{NumberButton{9}, NumberButton{9}}) &&
-					yield([]Button{NumberButton{9}, NumberButton{9}, NumberButton{9}})
-			},
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got := calculateButtonVariations(tt.buttons, tt.maxLength)
-
-			if !equalSeq(got, tt.expected) {
-				t.Errorf("%q: calculateButtonVariations(...) check failed\ngot      %v\nexpected %v", tt.name, collect(got), collect(tt.expected))
-			}
-		})
-	}
-}
-
 func TestReachedValues(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -145,7 +76,7 @@ func TestReachedValues(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := calculateReachedValues(tt.buttons, tt.maxLength)
+			got, err := calculateReachedValues(tt.buttons, tt.maxLength, 0)
 
 			if err != nil {
 				t.Error(err)
@@ -158,7 +89,7 @@ func TestReachedValues(t *testing.T) {
 	}
 }
 
-func TestSolve(t *testing.T) {
+func TestSolve1(t *testing.T) {
 	tests := []struct {
 		name      string
 		buttons   []Button
@@ -179,6 +110,12 @@ func TestSolve(t *testing.T) {
 		},
 		{
 			name:      "Two number buttons, pressed max twice",
+			buttons:   []Button{NumberButton{value: 9}, MultiplyButton{value: 2}},
+			maxLength: 2,
+			expected:  126,
+		},
+		{
+			name:      "Two number buttons, pressed max twice",
 			buttons:   []Button{NumberButton{value: 9}, NumberButton{value: 1}},
 			maxLength: 2,
 			expected:  230,
@@ -193,14 +130,50 @@ func TestSolve(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := Solve(tt.buttons, tt.maxLength)
+			got, err := Solve(tt.buttons, tt.maxLength, 0)
 
 			if err != nil {
 				t.Error(err)
 			}
 
 			if got != tt.expected {
-				t.Errorf("%q: Solve(..., %d) = got %d, expected %d", tt.name, tt.maxLength, got, tt.expected)
+				t.Errorf("%q: Solve(..., %d, 0) = got %d, expected %d", tt.name, tt.maxLength, got, tt.expected)
+			}
+		})
+	}
+}
+
+func TestSolve2(t *testing.T) {
+	tests := []struct {
+		name             string
+		buttons          []Button
+		maxDisplayDigits int
+		expected         int
+	}{
+		{
+			name:             "Single number button, pressed once",
+			buttons:          []Button{NumberButton{value: 9}},
+			maxDisplayDigits: 1,
+			expected:         9,
+		},
+		{
+			name:             "Two number buttons, pressed until value is single digit",
+			buttons:          []Button{NumberButton{value: 9}, MultiplyButton{value: 2}},
+			maxDisplayDigits: 2,
+			expected:         234,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := Solve(tt.buttons, 0, tt.maxDisplayDigits)
+
+			if err != nil {
+				t.Error(err)
+			}
+
+			if got != tt.expected {
+				t.Errorf("%q: Solve(..., 0, %d) = got %d, expected %d", tt.name, tt.maxDisplayDigits, got, tt.expected)
 			}
 		})
 	}
@@ -262,17 +235,4 @@ func TestParseButtons(t *testing.T) {
 			}
 		})
 	}
-}
-
-func collect(s ButtonSequence) [][]Button {
-	var out [][]Button
-	for buttons := range s {
-		out = append(out, slices.Clone(buttons))
-	}
-	return out
-}
-
-func equalSeq(a, b ButtonSequence) bool {
-	return slices.EqualFunc(collect(a), collect(b),
-		func(x, y []Button) bool { return slices.Equal(x, y) })
 }

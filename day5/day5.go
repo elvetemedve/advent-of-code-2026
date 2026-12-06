@@ -7,6 +7,7 @@ import (
 	"io"
 	"iter"
 	"maps"
+	"math"
 	"os"
 	"regexp"
 	"slices"
@@ -34,11 +35,22 @@ type ButtonSequence iter.Seq[[]Button]
 
 type Set[T cmp.Ordered] map[T]struct{}
 
+type displayState struct {
+	value    int
+	sequence []Button
+}
+
 func (b NumberButton) operateButton(displayValue int) (int, error) {
 	return displayValue*10 + b.value, nil
 }
+func (b NumberButton) String() string {
+	return fmt.Sprintf("[%d]", b.value)
+}
 func (b MultiplyButton) operateButton(displayValue int) (int, error) {
 	return displayValue * b.value, nil
+}
+func (b MultiplyButton) String() string {
+	return fmt.Sprintf("[*%d]", b.value)
 }
 func (b DivideButton) operateButton(displayValue int) (int, error) {
 	if b.value == 0 {
@@ -46,14 +58,26 @@ func (b DivideButton) operateButton(displayValue int) (int, error) {
 	}
 	return displayValue / b.value, nil
 }
+func (b DivideButton) String() string {
+	return fmt.Sprintf("[/%d]", b.value)
+}
 func (b ReplaceButton) operateButton(displayValue int) (int, error) {
 	return atoi(strings.ReplaceAll(itoa(displayValue), itoa(b.fromValue), itoa(b.toValue)))
+}
+func (b ReplaceButton) String() string {
+	return fmt.Sprintf("[%d->%d]", b.fromValue, b.toValue)
 }
 func (b OctalButton) operateButton(displayValue int) (int, error) {
 	return atoi(strconv.FormatInt(int64(displayValue), 8))
 }
+func (b OctalButton) String() string {
+	return "[oct]"
+}
 func (b BackspaceButton) operateButton(displayValue int) (int, error) {
 	return displayValue / 10, nil
+}
+func (b BackspaceButton) String() string {
+	return "[bksp]"
 }
 
 func parseNumberButton(s string) (NumberButton, error) {
@@ -152,64 +176,47 @@ func (s Set[T]) String() string {
 	return strings.Join(parts, ", ")
 }
 
-func calculateButtonSequences(buttons []Button, length int) ButtonSequence {
-	return func(yield func([]Button) bool) {
-		if length < 0 {
-			return
-		}
-		current := make([]Button, length)
-
-		var gen func(pos int) bool
-		gen = func(pos int) bool {
-			if pos == length {
-				return yield(slices.Clone(current))
-			}
-			for _, b := range buttons {
-				current[pos] = b
-				if !gen(pos + 1) {
-					return false // consumer stopped early
-				}
-			}
-			return true
-		}
-		gen(0)
+func calculateReachedValues(buttons []Button, maxLength int, maxDisplayDigits int) (Set[int], error) {
+	maxValue := math.MaxInt
+	if maxDisplayDigits > 0 {
+		maxValue = int(math.Pow10(maxDisplayDigits))
 	}
-}
 
-func calculateButtonVariations(buttons []Button, maxLength int) ButtonSequence {
-	return func(yield func([]Button) bool) {
-		for length := 1; length <= maxLength; length++ {
-			for buttonSequence := range calculateButtonSequences(buttons, length) {
-				if !yield(buttonSequence) {
-					return
-				}
-			}
-		}
-	}
-}
-
-func calculateReachedValues(buttons []Button, maxLength int) (Set[int], error) {
 	reachedValues := NewSet[int]()
+	unexplored := []displayState{{value: 0}}
 
-	for buttonSequence := range calculateButtonVariations(buttons, maxLength) {
-		displayValue := 0
-		for _, button := range buttonSequence {
-			var err error
-			displayValue, err = button.operateButton(displayValue)
-			if err != nil {
-				return nil, err
+	for length := 1; (maxLength == 0 || length <= maxLength) && len(unexplored) > 0; length++ {
+		var next []displayState
+		for _, state := range unexplored {
+			for _, b := range buttons {
+				value, err := b.operateButton(state.value)
+				if err != nil {
+					return nil, err
+				}
+				if value >= maxValue {
+					value = state.value
+				}
+
+				if reachedValues.Has(value) {
+					continue
+				}
+				reachedValues.Add(value)
+				next = append(next, displayState{
+					value:    value,
+					sequence: append(slices.Clone(state.sequence), b),
+				})
 			}
 		}
-		reachedValues.Add(displayValue)
+		unexplored = next
 	}
 
 	return reachedValues, nil
 }
 
-func Solve(buttons []Button, maxLength int) (int, error) {
+func Solve(buttons []Button, maxLength int, maxDisplayDigits int) (int, error) {
 	sum := 0
 
-	reachedValues, err := calculateReachedValues(buttons, maxLength)
+	reachedValues, err := calculateReachedValues(buttons, maxLength, maxDisplayDigits)
 	if err != nil {
 		return 0, err
 	}
@@ -302,11 +309,18 @@ func main() {
 		os.Exit(3)
 	}
 
-	part1, err := Solve(buttons, 3)
+	part1, err := Solve(buttons, 3, 0)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(4)
 	}
 
+	part2, err := Solve(buttons, 0, 4)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(5)
+	}
+
 	fmt.Println("Part1 solution:", part1)
+	fmt.Println("Part2 solution:", part2)
 }
