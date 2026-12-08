@@ -99,6 +99,8 @@ Exit codes: `1` for a wrong number of arguments, `2` if the input file cannot be
 | 2   | A single line of waypoint letters (`r`, `o`, `y`, `g`, `b`, `v`) |
 | 3   | A rectangular grid map of a forest, one row per line: `#` is a tree, `.` is empty ground; blank lines are ignored |
 | 4   | One barcode per line, made of color letters (`r`, `o`, `y`, `g`, `b`, `v`) and `?` for an unreadable symbol; blank lines are ignored |
+| 5   | A single line of space-separated buttons, each in square brackets, e.g. `[9] [*9] [/2] [1->9] [oct] [bksp]` |
+| 6   | An undirected graph as one adjacency line per node: `node-neighbor,neighbor,...`; blank lines are ignored |
 
 Day 3 example (`day3/input_sample1.txt`):
 
@@ -120,3 +122,36 @@ o??v???y
 ```
 
 Part 1 treats each line as a separate barcode; Part 2 joins all lines into one barcode. Besides `input.txt`, `day4/` contains `input_part1_sample16.txt` and `input_part2_sample16.txt` for checking each part.
+
+Day 5 example (`day5/input_part1_sample4268.txt`):
+
+```
+[9] [*9] [/2] [1->9] [oct] [bksp]
+```
+
+Day 6 example (`day6/input_part1_sample6.txt`):
+
+```
+7-8
+6-9,8
+1-4,6
+5-7,6,2
+9-2,4
+3-1
+8-3
+```
+
+Each line lists a node ID before the `-` and some of its neighbors after it, separated by commas.
+Edges are undirected, so listing an edge once is enough: `7-8` also makes 7 a neighbor of 8.
+Duplicate edges are merged, and node IDs need not be contiguous (ID 0 and unused IDs are simply
+isolated nodes). The sample above describes this 3×3 grid:
+
+```
+4--9--2
+|  |  |
+1--6--5
+|  |  |
+3--8--7
+```
+
+Part 1 prints the center node, the node with the smallest total distance to all reachable nodes.
