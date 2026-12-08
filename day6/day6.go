@@ -289,5 +289,5 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(3)
 	}
-	fmt.Println("Part2 solution:", result)
+	fmt.Printf("Part2 solution: %d,%d\n", result.x, result.y)
 }
