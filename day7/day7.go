@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"fmt"
+	"math"
 	"os"
 	"regexp"
 	"strconv"
@@ -11,17 +12,19 @@ import (
 
 func atoi(s string) (int, error) { return strconv.Atoi(s) }
 
-const START_LOCATION locationName = "SHOVEL"
-
 type locationName string
 type coordinate struct {
 	x int
 	y int
 }
+type point struct{ x, y float64 }
+type locationPositions map[locationName]point
 type instruction interface {
 	Location() locationName
+	AllLocations() []locationName
 	Dependencies() []locationName
 	CalculateCoordinate(locations map[locationName]coordinate) (coordinate, error)
+	Approximate(positions locationPositions, omega float64) float64
 }
 type baseInstruction struct {
 	locationName locationName
@@ -50,6 +53,11 @@ type resolver struct {
 	locations    map[locationName]coordinate
 }
 
+func (l locationPositions) adjust(name locationName, dx, dy float64) {
+	p := l[name]
+	l[name] = point{p.x + dx, p.y + dy}
+}
+
 func (i baseInstruction) Location() locationName {
 	return i.locationName
 }
@@ -59,6 +67,14 @@ func (i coordinateInstruction) Dependencies() []locationName {
 func (i coordinateInstruction) CalculateCoordinate(locations map[locationName]coordinate) (coordinate, error) {
 	return i.coordinate, nil
 }
+func (i coordinateInstruction) AllLocations() []locationName {
+	return []locationName{i.locationName}
+}
+func (i coordinateInstruction) Approximate(positions locationPositions, omega float64) float64 {
+	positions[i.locationName] = point{float64(i.coordinate.x), float64(i.coordinate.y)}
+	return 0.0
+}
+
 func (i distanceInstruction) Dependencies() []locationName {
 	return []locationName{i.fromLocationName}
 }
@@ -73,6 +89,20 @@ func (i distanceInstruction) CalculateCoordinate(locations map[locationName]coor
 		y: i.coordinate.y + fromCoordinate.y,
 	}, nil
 }
+func (i distanceInstruction) AllLocations() []locationName {
+	return []locationName{i.locationName, i.fromLocationName}
+}
+func (i distanceInstruction) Approximate(positions locationPositions, omega float64) float64 {
+	currentPos, fromPos := positions[i.locationName], positions[i.fromLocationName]
+
+	rx, ry := currentPos.x-float64(i.coordinate.x)-fromPos.x, currentPos.y-float64(i.coordinate.y)-fromPos.y
+
+	positions.adjust(i.locationName, -omega*rx/2, -omega*ry/2)
+	positions.adjust(i.fromLocationName, omega*rx/2, omega*ry/2)
+
+	return max(math.Abs(rx), math.Abs(ry))
+}
+
 func (i betweenInstruction) Dependencies() []locationName {
 	return []locationName{i.start, i.end}
 }
@@ -91,6 +121,20 @@ func (i betweenInstruction) CalculateCoordinate(locations map[locationName]coord
 		y: (startCoordinate.y + endCoordinate.y) / 2,
 	}, nil
 }
+func (i betweenInstruction) AllLocations() []locationName {
+	return []locationName{i.locationName, i.start, i.end}
+}
+func (i betweenInstruction) Approximate(positions locationPositions, omega float64) float64 {
+	currentPos, startPos, endPos := positions[i.locationName], positions[i.start], positions[i.end]
+
+	rx, ry := currentPos.x-(startPos.x+endPos.x)/2, currentPos.y-(startPos.y+endPos.y)/2
+
+	positions.adjust(i.locationName, -omega*2*rx/3, -omega*2*ry/3)
+	positions.adjust(i.start, omega*rx/3, omega*ry/3)
+	positions.adjust(i.end, omega*rx/3, omega*ry/3)
+
+	return max(math.Abs(rx), math.Abs(ry))
+}
 
 func newDependencyNode(name locationName) *dependencyNode {
 	return &dependencyNode{name: name}
@@ -106,6 +150,18 @@ func newResolver(instructions []instruction) *resolver {
 		r.instructions[ins.Location()] = ins
 	}
 	return r
+}
+
+func newLocationPositions(instructions []instruction) *locationPositions {
+	// set all locations to a random starting position
+	startPoint := point{x: 0, y: 0}
+	positions := make(locationPositions)
+	for _, instruction := range instructions {
+		for _, name := range instruction.AllLocations() {
+			positions[name] = startPoint
+		}
+	}
+	return &positions
 }
 
 func (n *dependencyNode) addDependent(dep *dependencyNode) {
@@ -261,6 +317,32 @@ func Solve(startLocation locationName, instructions []instruction) (coordinate, 
 	return c, nil
 }
 
+func Solve2(target locationName, instructions []instruction) (coordinate, error) {
+	positions := newLocationPositions(instructions)
+	settled := false
+
+	// To avoid infinite loop, set a max iterations count.
+	const MAX_ITERATIONS = 1_000_000
+	for sweep := 0; sweep < MAX_ITERATIONS; sweep++ {
+		worstDiff := 0.0
+
+		for _, instruction := range instructions {
+			worstDiff = max(worstDiff, instruction.Approximate(*positions, 1.99))
+		}
+
+		if worstDiff < 1e-6 {
+			settled = true
+			break
+		}
+	}
+
+	if settled {
+		return coordinate{int(math.Round((*positions)[target].x)), int(math.Round((*positions)[target].y))}, nil
+	}
+
+	return coordinate{}, fmt.Errorf("approximation has not concluded after %d iternations", MAX_ITERATIONS)
+}
+
 func loadFromFile(filename string) ([]instruction, error) {
 	f, err := os.Open(filename)
 	if err != nil {
@@ -305,11 +387,18 @@ func main() {
 		os.Exit(2)
 	}
 
-	coordinate, err := Solve(START_LOCATION, instructions)
+	coordinate, err := Solve("SHOVEL", instructions)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(3)
 	}
 
+	coordinateX, err := Solve2("X", instructions)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(4)
+	}
+
 	fmt.Printf("Part1 solution: %d,%d\n", coordinate.x, coordinate.y)
+	fmt.Printf("Part2 solution: %d,%d\n", coordinateX.x, coordinateX.y)
 }
