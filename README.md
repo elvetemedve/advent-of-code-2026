@@ -101,6 +101,7 @@ Exit codes: `1` for a wrong number of arguments, `2` if the input file cannot be
 | 4   | One barcode per line, made of color letters (`r`, `o`, `y`, `g`, `b`, `v`) and `?` for an unreadable symbol; blank lines are ignored |
 | 5   | A single line of space-separated buttons, each in square brackets, e.g. `[9] [*9] [/2] [1->9] [oct] [bksp]` |
 | 6   | An undirected graph as one adjacency line per node: `node-neighbor,neighbor,...`; blank lines are ignored |
+| 7   | One instruction per line that places a named location: `NAME is at X,Y`, `NAME is +DX,-DY from OTHER` or `NAME is between A and B`; blank lines are ignored |
 
 Day 3 example (`day3/input_sample1.txt`):
 
@@ -155,3 +156,28 @@ isolated nodes). The sample above describes this 3×3 grid:
 ```
 
 Part 1 prints the center node, the node with the smallest total distance to all reachable nodes.
+
+Day 7 example (`day7/input_part1_sample10185,13797.txt`):
+
+```
+A is at 10606,13707
+B is +17,-161 from A
+C is -91,+60 from D
+E is at 10379,13888
+G is +0,-0 from H
+SHOVEL is between F and C
+F is at 9960,13817
+D is between E and B
+```
+
+Location names are uppercase letters. Each line places one location in one of three ways:
+
+- `NAME is at X,Y`: at absolute coordinates (non-negative integers).
+- `NAME is +DX,-DY from OTHER`: offset from another location. Each offset needs an explicit
+  `+` or `-` sign, even when it is zero (`+0,-0`).
+- `NAME is between A and B`: at the midpoint of two other locations.
+
+Lines can come in any order, so a line may refer to a location that is placed further down.
+Lines that `SHOVEL` doesn't depend on are ignored, even if they refer to a location that is
+never placed (`G is +0,-0 from H` above). Part 1 prints the coordinates of `SHOVEL` as `x,y`;
+for the sample that is `10185,13797`, the expected answer in the file name.
