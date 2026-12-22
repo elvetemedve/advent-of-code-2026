@@ -102,6 +102,7 @@ Exit codes: `1` for a wrong number of arguments, `2` if the input file cannot be
 | 5   | A single line of space-separated buttons, each in square brackets, e.g. `[9] [*9] [/2] [1->9] [oct] [bksp]` |
 | 6   | An undirected graph as one adjacency line per node: `node-neighbor,neighbor,...`; blank lines are ignored |
 | 7   | One instruction per line that places a named location: `NAME is at X,Y`, `NAME is +DX,-DY from OTHER` or `NAME is between A and B`; blank lines are ignored |
+| 8   | Three lines, in this order: `Seed: TEXT`, `Password start: N` and `Password length: N`; blank lines are ignored |
 
 Day 3 example (`day3/input_sample1.txt`):
 
@@ -181,3 +182,21 @@ Lines can come in any order, so a line may refer to a location that is placed fu
 Lines that `SHOVEL` doesn't depend on are ignored, even if they refer to a location that is
 never placed (`G is +0,-0 from H` above). Part 1 prints the coordinates of `SHOVEL` as `x,y`;
 for the sample that is `10185,13797`, the expected answer in the file name.
+
+Day 8 example (`day8/input_part1_sample_dceacbed.txt`):
+
+```
+Seed: abcde
+Password start: 60
+Password length: 8
+```
+
+- `Seed` is the string the generator starts from: any characters except whitespace.
+- `Password start` is the 1-based position of the password's first character in the
+  generated string.
+- `Password length` is the number of characters in the password.
+
+The three lines must come in this order. Part 1 prints the password found at `Password start`;
+Part 2 reads it 100,000,000,000,000 positions further on. `day8/input_part2_sample_edebcaac.txt`
+has the same content as the Part 1 sample; each file name holds that part's expected answer
+(`dceacbed` and `edebcaac`).

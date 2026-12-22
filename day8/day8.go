@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"fmt"
+	"math"
 	"os"
 	"regexp"
 	"strconv"
@@ -15,29 +16,39 @@ type passwordGeneratorConfig struct {
 	length int
 }
 
+func calculateStepsCount(config passwordGeneratorConfig) int {
+	minExpansionLength := max(0, config.start+config.length-1-len(config.seed))
+
+	return int(math.Ceil((math.Sqrt(float64(1+8*minExpansionLength)) - 1) / 2.0))
+}
+
 func Solve(config passwordGeneratorConfig) string {
-	seed := []rune(config.seed)
-	minLength := config.start + config.length - 1
-	windowStart := config.start - 1
-	windowEnd := config.start - 1 + config.length
+	maxSteps := calculateStepsCount(config)
+	passwordStart := config.start - 1            // absolute position
+	passwordEnd := passwordStart + config.length // absolute position
+	bufferLength := 2*maxSteps + len(config.seed)
 
-	offset := 0
-	for step := 1; len(seed) < minLength; step++ {
-		// append the characters backward to get it reversed
-		for i := step + step - 2 - offset; i >= step-1-offset; i-- {
-			seed = append(seed, seed[i])
-		}
+	password := make([]byte, config.length)
+	buffer := make([]byte, bufferLength)
+	copy(buffer, []byte(config.seed))
 
-		// discard prefix and suffix which is never read again
-		discardPrefix := min(step-1, config.start-1) - offset
-		seed = seed[discardPrefix:min(len(seed), minLength)]
-		windowStart -= discardPrefix
-		windowEnd -= discardPrefix
-		minLength -= discardPrefix
-		offset += discardPrefix
+	for i := passwordStart; i < min(passwordEnd, len(config.seed)); i++ {
+		password[i-passwordStart] = config.seed[i]
 	}
 
-	return string(seed[windowStart:windowEnd])
+	position := len(config.seed)
+	for step := 1; step <= maxSteps; step++ {
+		end := position + step
+		for i := position; i < min(end, len(buffer)); i++ {
+			buffer[i] = buffer[2*step-(i-position)-2]
+		}
+		for i := max(position, passwordStart); i < min(end, passwordEnd); i++ {
+			password[i-passwordStart] = buffer[2*step-(i-position)-2]
+		}
+		position = end
+	}
+
+	return string(password)
 }
 
 func Solve2(config passwordGeneratorConfig) string {
@@ -123,4 +134,5 @@ func main() {
 	}
 
 	fmt.Println("Part1 solution:", Solve(*config))
+	fmt.Println("Part2 solution:", Solve2(*config))
 }
